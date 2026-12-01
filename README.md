@@ -22,10 +22,7 @@ For general discussions on Jellyfish PLONK, please join our [Discord channel](ht
 - [`jf-crhf`](crhf): trait definitions for collision-resistant hash function (CRHF).
 - [`jf-commitment`](commitment): trait definitions for cryptographic commitment scheme.
 - [`jf-rescue`](rescue): Rescue hash function, and its subsequent PRF, CRHF, commitment scheme implementations.
-- [`jf-elgamal`](elgamal): a Rescue-based ElGamal encryption scheme implementation.
 - [`jf-signature`](signature): signature scheme trait definition, and BLS/Schnorr signature scheme implementations.
-- [`jf-vrf`](vrf): verifiable random function trait definition and BLS-based implementation.
-- [`jf-aead`](aead): authenticated encryption with associated data (AEAD) implementation.
 - [`jf-merkle-tree`](merkle_tree): various (vanilla, sparse, namespaced) Merkle tree trait definitions and implementations.
 - [`jf-pcs`](pcs): polynomial commitment scheme (PCS) trait definitions and univariate/multilinear KZG-PCS implementations.
 - [`jf-poseidon2`](poseidon2): Poseidon2 permutation, and Sponge, CRHF, derived from this permutation.
@@ -73,23 +70,6 @@ Jellyfish is `no_std` compliant and compilable to WASM target environment, just 
 
 ```
 ./scripts/build_wasm.sh
-```
-
-### Backends
-
-To choose different backends for arithmetics of `curve25519-dalek`, which is currently
-used by `jf-primitives/aead`, set the environment variable:
-
-```
-RUSTFLAGS='--cfg curve25519_dalek_backend="BACKEND"'
-```
-
-See the full list of backend options [here](https://github.com/dalek-cryptography/curve25519-dalek#backends).
-
-You could further configure the word size for the backend by setting (see [here](https://github.com/dalek-cryptography/curve25519-dalek#word-size-for-serial-backends)):
-
-```
-RUSTFLAGS='--cfg curve25519_dalek_bits="SIZE"'
 ```
 
 ### Tests

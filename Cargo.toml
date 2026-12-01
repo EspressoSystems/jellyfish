@@ -1,10 +1,8 @@
 [workspace]
 members = [
     "advz",
-    "aead",
     "commitment",
     "crhf",
-    "elgamal",
     "merkle_tree",
     "merkle_tree_compat",
     "pcs",
@@ -15,7 +13,6 @@ members = [
     "rescue",
     "signature",
     "utilities",
-    "vrf",
 ]
 resolver = "2"
 
