@@ -1,8 +1,10 @@
 [workspace]
 members = [
+    "advz",
     "commitment",
     "crhf",
     "merkle_tree",
+    "merkle_tree_compat",
     "pcs",
     "plonk",
     "poseidon2",
