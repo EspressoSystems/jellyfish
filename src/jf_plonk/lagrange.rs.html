@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `plonk/src/lagrange.rs`."><title>lagrange.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../../" data-static-root-path="../../static.files/" data-current-crate="jf_plonk" data-themes="" data-resource-suffix="" data-rustdoc-version="1.100.0 (0ef1bc386 2026-11-09)" data-channel="1.100.0" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../static.files/storage-41dd4d93.js"></script><script defer src="../../static.files/src-script-813739b1.js"></script><script defer src="../../src-files.js"></script><script defer src="../../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../static.files/favicon-044be391.svg"></head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">jf_plonk/</div>lagrange.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-3"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="doccomment">//! Utilities for Lagrange interpolations, evaluations, coefficients for a
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `plonk/src/lagrange.rs`."><title>lagrange.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../../" data-static-root-path="../../static.files/" data-current-crate="jf_plonk" data-themes="" data-resource-suffix="" data-rustdoc-version="1.100.1 (20ddd0171 2026-11-25)" data-channel="1.100.1" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../static.files/storage-41dd4d93.js"></script><script defer src="../../static.files/src-script-813739b1.js"></script><script defer src="../../src-files.js"></script><script defer src="../../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../static.files/favicon-044be391.svg"></head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">jf_plonk/</div>lagrange.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-3"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="doccomment">//! Utilities for Lagrange interpolations, evaluations, coefficients for a
 <a href=#2 id=2 data-nosnippet>2</a>//! polynomial
 <a href=#3 id=3 data-nosnippet>3</a>
 <a href=#4 id=4 data-nosnippet>4</a></span><span class="kw">use </span>ark_ff::FftField;
@@ -149,120 +149,122 @@
 <a href=#149 id=149 data-nosnippet>149</a>            // We actually compute this by computing (Z_H(tau) * v_i)^{-1} *
 <a href=#150 id=150 data-nosnippet>150</a>            // (tau - h g^i) and then batch inverting to get the correct
 <a href=#151 id=151 data-nosnippet>151</a>            // lagrange coefficients. We let `l_i = (Z_H(tau) * v_i)^-1` and
-<a href=#152 id=152 data-nosnippet>152</a>            // `r_i = tau - h g^i` Notice that since Z_H(tau) is i-independent,
-<a href=#153 id=153 data-nosnippet>153</a>            // and v_i = g * v_{i-1}, it follows that
-<a href=#154 id=154 data-nosnippet>154</a>            // l_i = g^-1 * l_{i-1}
-<a href=#155 id=155 data-nosnippet>155</a>
-<a href=#156 id=156 data-nosnippet>156</a>            </span><span class="kw">let </span>group_gen_inv = <span class="self">self</span>.group_gen_inv();
-<a href=#157 id=157 data-nosnippet>157</a>            <span class="kw">let </span>start = range.start <span class="kw">as </span>u64;
-<a href=#158 id=158 data-nosnippet>158</a>
-<a href=#159 id=159 data-nosnippet>159</a>            <span class="comment">// v_0_inv = n * h^(n-1)
-<a href=#160 id=160 data-nosnippet>160</a>            </span><span class="kw">let </span>v_0_inv = <span class="self">self</span>.size_as_field_element() * <span class="self">self</span>.coset_offset_pow_size() / offset;
-<a href=#161 id=161 data-nosnippet>161</a>            <span class="kw">let </span><span class="kw-2">mut </span>l_i = z_h_at_tau.inverse().unwrap() * v_0_inv * group_gen_inv.pow([start]);
-<a href=#162 id=162 data-nosnippet>162</a>
-<a href=#163 id=163 data-nosnippet>163</a>            <span class="kw">let </span><span class="kw-2">mut </span>negative_cur_elem = -offset * group_start;
-<a href=#164 id=164 data-nosnippet>164</a>            <span class="kw">let </span><span class="kw-2">mut </span>lagrange_coefficients_inverse = <span class="macro">vec!</span>[F::zero(); size];
-<a href=#165 id=165 data-nosnippet>165</a>            <span class="kw">for </span>coeff <span class="kw">in </span>lagrange_coefficients_inverse.iter_mut() {
-<a href=#166 id=166 data-nosnippet>166</a>                <span class="kw">let </span>r_i = tau + negative_cur_elem;
-<a href=#167 id=167 data-nosnippet>167</a>                <span class="kw-2">*</span>coeff = l_i * r_i;
-<a href=#168 id=168 data-nosnippet>168</a>                <span class="comment">// Increment l_i and negative_cur_elem
-<a href=#169 id=169 data-nosnippet>169</a>                </span>l_i <span class="kw-2">*</span>= <span class="kw-2">&amp;</span>group_gen_inv;
-<a href=#170 id=170 data-nosnippet>170</a>                negative_cur_elem <span class="kw-2">*</span>= <span class="kw-2">&amp;</span>group_gen;
-<a href=#171 id=171 data-nosnippet>171</a>            }
-<a href=#172 id=172 data-nosnippet>172</a>            ark_ff::fields::batch_inversion(lagrange_coefficients_inverse.as_mut_slice());
-<a href=#173 id=173 data-nosnippet>173</a>            lagrange_coefficients_inverse
-<a href=#174 id=174 data-nosnippet>174</a>        }
-<a href=#175 id=175 data-nosnippet>175</a>    }
-<a href=#176 id=176 data-nosnippet>176</a>}
-<a href=#177 id=177 data-nosnippet>177</a>
-<a href=#178 id=178 data-nosnippet>178</a><span class="attr">#[cfg(test)]
-<a href=#179 id=179 data-nosnippet>179</a></span><span class="kw">mod </span>test {
-<a href=#180 id=180 data-nosnippet>180</a>    <span class="kw">use super</span>::<span class="kw-2">*</span>;
-<a href=#181 id=181 data-nosnippet>181</a>    <span class="kw">use </span>ark_bls12_381::Fr;
-<a href=#182 id=182 data-nosnippet>182</a>    <span class="kw">use </span>ark_std::{rand::Rng, One, UniformRand, Zero};
-<a href=#183 id=183 data-nosnippet>183</a>
-<a href=#184 id=184 data-nosnippet>184</a>    <span class="doccomment">/// Test that for points in the domain, coefficients are computed correctly
-<a href=#185 id=185 data-nosnippet>185</a>    </span><span class="attr">#[test]
-<a href=#186 id=186 data-nosnippet>186</a>    </span><span class="kw">fn </span>test_in_domain_lagrange_coeff() {
-<a href=#187 id=187 data-nosnippet>187</a>        <span class="kw">let </span><span class="kw-2">mut </span>rng = jf_utils::test_rng();
-<a href=#188 id=188 data-nosnippet>188</a>        <span class="kw">for </span>domain_log_size <span class="kw">in </span><span class="number">4</span>..<span class="number">9 </span>{
-<a href=#189 id=189 data-nosnippet>189</a>            <span class="kw">let </span>domain_size = <span class="number">1 </span>&lt;&lt; domain_log_size;
-<a href=#190 id=190 data-nosnippet>190</a>            <span class="kw">let </span>domain = Radix2EvaluationDomain::&lt;Fr&gt;::new(domain_size).unwrap();
-<a href=#191 id=191 data-nosnippet>191</a>            <span class="kw">let </span>coset_domain = domain.get_coset(Fr::GENERATOR).unwrap();
-<a href=#192 id=192 data-nosnippet>192</a>            <span class="kw">for </span>(i, (x, coset_x)) <span class="kw">in </span>domain.elements().zip(coset_domain.elements()).enumerate() {
-<a href=#193 id=193 data-nosnippet>193</a>                <span class="kw">if </span>i == <span class="number">0 </span>{
-<a href=#194 id=194 data-nosnippet>194</a>                    <span class="macro">assert_eq!</span>(domain.first_lagrange_coeff(x), Fr::one());
-<a href=#195 id=195 data-nosnippet>195</a>                    <span class="macro">assert_eq!</span>(domain.last_lagrange_coeff(x), Fr::zero());
-<a href=#196 id=196 data-nosnippet>196</a>                    <span class="macro">assert_eq!</span>(coset_domain.first_lagrange_coeff(coset_x), Fr::one());
-<a href=#197 id=197 data-nosnippet>197</a>                    <span class="macro">assert_eq!</span>(coset_domain.last_lagrange_coeff(coset_x), Fr::zero());
-<a href=#198 id=198 data-nosnippet>198</a>                }
-<a href=#199 id=199 data-nosnippet>199</a>                <span class="kw">if </span>i == domain.size() - <span class="number">1 </span>{
-<a href=#200 id=200 data-nosnippet>200</a>                    <span class="macro">assert_eq!</span>(domain.last_lagrange_coeff(x), Fr::one());
-<a href=#201 id=201 data-nosnippet>201</a>                    <span class="macro">assert_eq!</span>(domain.first_lagrange_coeff(x), Fr::zero());
-<a href=#202 id=202 data-nosnippet>202</a>                    <span class="macro">assert_eq!</span>(coset_domain.last_lagrange_coeff(coset_x), Fr::one());
-<a href=#203 id=203 data-nosnippet>203</a>                    <span class="macro">assert_eq!</span>(coset_domain.first_lagrange_coeff(coset_x), Fr::zero());
-<a href=#204 id=204 data-nosnippet>204</a>                }
-<a href=#205 id=205 data-nosnippet>205</a>
-<a href=#206 id=206 data-nosnippet>206</a>                <span class="kw">let </span>lagrange_coeffs = domain.evaluate_all_lagrange_coefficients(x);
-<a href=#207 id=207 data-nosnippet>207</a>                <span class="kw">let </span>coset_lagrange_coeffs =
-<a href=#208 id=208 data-nosnippet>208</a>                    coset_domain.evaluate_all_lagrange_coefficients(coset_x);
-<a href=#209 id=209 data-nosnippet>209</a>                <span class="kw">for _ in </span><span class="number">0</span>..<span class="number">10 </span>{
-<a href=#210 id=210 data-nosnippet>210</a>                    <span class="kw">let </span>start = rng.gen_range(<span class="number">0</span>..i + <span class="number">1</span>);
-<a href=#211 id=211 data-nosnippet>211</a>                    <span class="kw">let </span>end = rng.gen_range(start..domain_size + <span class="number">1</span>);
-<a href=#212 id=212 data-nosnippet>212</a>                    <span class="macro">assert_eq!</span>(
-<a href=#213 id=213 data-nosnippet>213</a>                        domain.lagrange_coeffs_for_range(start..end, x),
-<a href=#214 id=214 data-nosnippet>214</a>                        lagrange_coeffs[start..end]
-<a href=#215 id=215 data-nosnippet>215</a>                    );
-<a href=#216 id=216 data-nosnippet>216</a>                    <span class="macro">assert_eq!</span>(
-<a href=#217 id=217 data-nosnippet>217</a>                        coset_domain.lagrange_coeffs_for_range(start..end, coset_x),
-<a href=#218 id=218 data-nosnippet>218</a>                        coset_lagrange_coeffs[start..end]
-<a href=#219 id=219 data-nosnippet>219</a>                    );
-<a href=#220 id=220 data-nosnippet>220</a>                }
-<a href=#221 id=221 data-nosnippet>221</a>            }
-<a href=#222 id=222 data-nosnippet>222</a>        }
-<a href=#223 id=223 data-nosnippet>223</a>    }
-<a href=#224 id=224 data-nosnippet>224</a>
-<a href=#225 id=225 data-nosnippet>225</a>    <span class="attr">#[test]
-<a href=#226 id=226 data-nosnippet>226</a>    </span><span class="kw">fn </span>test_random_lagrange_coeff() {
-<a href=#227 id=227 data-nosnippet>227</a>        <span class="kw">let </span><span class="kw-2">mut </span>rng = jf_utils::test_rng();
-<a href=#228 id=228 data-nosnippet>228</a>        <span class="kw">for </span>domain_log_size <span class="kw">in </span><span class="number">4</span>..<span class="number">9 </span>{
-<a href=#229 id=229 data-nosnippet>229</a>            <span class="kw">let </span>domain_size = <span class="number">1 </span>&lt;&lt; domain_log_size;
-<a href=#230 id=230 data-nosnippet>230</a>            <span class="kw">let </span>domain = Radix2EvaluationDomain::&lt;Fr&gt;::new(domain_size).unwrap();
-<a href=#231 id=231 data-nosnippet>231</a>            <span class="kw">let </span>coset_domain = domain.get_coset(Fr::GENERATOR).unwrap();
-<a href=#232 id=232 data-nosnippet>232</a>
-<a href=#233 id=233 data-nosnippet>233</a>            <span class="kw">for _ in </span><span class="number">0</span>..<span class="number">10 </span>{
-<a href=#234 id=234 data-nosnippet>234</a>                <span class="kw">let </span>x = Fr::rand(<span class="kw-2">&amp;mut </span>rng);
-<a href=#235 id=235 data-nosnippet>235</a>                <span class="kw">let </span>lagrange_coeffs = domain.evaluate_all_lagrange_coefficients(x);
-<a href=#236 id=236 data-nosnippet>236</a>                <span class="kw">let </span>coset_lagrange_coeffs = coset_domain.evaluate_all_lagrange_coefficients(x);
-<a href=#237 id=237 data-nosnippet>237</a>
-<a href=#238 id=238 data-nosnippet>238</a>                <span class="macro">assert_eq!</span>(domain.first_lagrange_coeff(x), lagrange_coeffs[<span class="number">0</span>]);
-<a href=#239 id=239 data-nosnippet>239</a>                <span class="macro">assert_eq!</span>(
-<a href=#240 id=240 data-nosnippet>240</a>                    domain.last_lagrange_coeff(x),
-<a href=#241 id=241 data-nosnippet>241</a>                    lagrange_coeffs[domain_size - <span class="number">1</span>]
-<a href=#242 id=242 data-nosnippet>242</a>                );
-<a href=#243 id=243 data-nosnippet>243</a>                <span class="macro">assert_eq!</span>(
-<a href=#244 id=244 data-nosnippet>244</a>                    coset_domain.first_lagrange_coeff(x),
-<a href=#245 id=245 data-nosnippet>245</a>                    coset_lagrange_coeffs[<span class="number">0</span>]
-<a href=#246 id=246 data-nosnippet>246</a>                );
-<a href=#247 id=247 data-nosnippet>247</a>                <span class="macro">assert_eq!</span>(
-<a href=#248 id=248 data-nosnippet>248</a>                    coset_domain.last_lagrange_coeff(x),
-<a href=#249 id=249 data-nosnippet>249</a>                    coset_lagrange_coeffs[domain_size - <span class="number">1</span>]
-<a href=#250 id=250 data-nosnippet>250</a>                );
-<a href=#251 id=251 data-nosnippet>251</a>
-<a href=#252 id=252 data-nosnippet>252</a>                <span class="kw">for _ in </span><span class="number">0</span>..<span class="number">10 </span>{
-<a href=#253 id=253 data-nosnippet>253</a>                    <span class="kw">let </span>start = rng.gen_range(<span class="number">0</span>..domain_size);
-<a href=#254 id=254 data-nosnippet>254</a>                    <span class="kw">let </span>end = rng.gen_range(start..domain_size + <span class="number">1</span>);
-<a href=#255 id=255 data-nosnippet>255</a>                    <span class="macro">assert_eq!</span>(
-<a href=#256 id=256 data-nosnippet>256</a>                        domain.lagrange_coeffs_for_range(start..end, x),
-<a href=#257 id=257 data-nosnippet>257</a>                        lagrange_coeffs[start..end]
-<a href=#258 id=258 data-nosnippet>258</a>                    );
-<a href=#259 id=259 data-nosnippet>259</a>                    <span class="macro">assert_eq!</span>(
-<a href=#260 id=260 data-nosnippet>260</a>                        coset_domain.lagrange_coeffs_for_range(start..end, x),
-<a href=#261 id=261 data-nosnippet>261</a>                        coset_lagrange_coeffs[start..end]
-<a href=#262 id=262 data-nosnippet>262</a>                    );
-<a href=#263 id=263 data-nosnippet>263</a>                }
-<a href=#264 id=264 data-nosnippet>264</a>            }
-<a href=#265 id=265 data-nosnippet>265</a>        }
-<a href=#266 id=266 data-nosnippet>266</a>    }
-<a href=#267 id=267 data-nosnippet>267</a>}
+<a href=#152 id=152 data-nosnippet>152</a>            // `r_i = tau - h g^i`.
+<a href=#153 id=153 data-nosnippet>153</a>            //
+<a href=#154 id=154 data-nosnippet>154</a>            // Notice that since Z_H(tau) is i-independent,
+<a href=#155 id=155 data-nosnippet>155</a>            // and v_i = g * v_{i-1}, it follows that
+<a href=#156 id=156 data-nosnippet>156</a>            // l_i = g^-1 * l_{i-1}
+<a href=#157 id=157 data-nosnippet>157</a>
+<a href=#158 id=158 data-nosnippet>158</a>            </span><span class="kw">let </span>group_gen_inv = <span class="self">self</span>.group_gen_inv();
+<a href=#159 id=159 data-nosnippet>159</a>            <span class="kw">let </span>start = range.start <span class="kw">as </span>u64;
+<a href=#160 id=160 data-nosnippet>160</a>
+<a href=#161 id=161 data-nosnippet>161</a>            <span class="comment">// v_0_inv = n * h^(n-1)
+<a href=#162 id=162 data-nosnippet>162</a>            </span><span class="kw">let </span>v_0_inv = <span class="self">self</span>.size_as_field_element() * <span class="self">self</span>.coset_offset_pow_size() / offset;
+<a href=#163 id=163 data-nosnippet>163</a>            <span class="kw">let </span><span class="kw-2">mut </span>l_i = z_h_at_tau.inverse().unwrap() * v_0_inv * group_gen_inv.pow([start]);
+<a href=#164 id=164 data-nosnippet>164</a>
+<a href=#165 id=165 data-nosnippet>165</a>            <span class="kw">let </span><span class="kw-2">mut </span>negative_cur_elem = -offset * group_start;
+<a href=#166 id=166 data-nosnippet>166</a>            <span class="kw">let </span><span class="kw-2">mut </span>lagrange_coefficients_inverse = <span class="macro">vec!</span>[F::zero(); size];
+<a href=#167 id=167 data-nosnippet>167</a>            <span class="kw">for </span>coeff <span class="kw">in </span>lagrange_coefficients_inverse.iter_mut() {
+<a href=#168 id=168 data-nosnippet>168</a>                <span class="kw">let </span>r_i = tau + negative_cur_elem;
+<a href=#169 id=169 data-nosnippet>169</a>                <span class="kw-2">*</span>coeff = l_i * r_i;
+<a href=#170 id=170 data-nosnippet>170</a>                <span class="comment">// Increment l_i and negative_cur_elem
+<a href=#171 id=171 data-nosnippet>171</a>                </span>l_i <span class="kw-2">*</span>= <span class="kw-2">&amp;</span>group_gen_inv;
+<a href=#172 id=172 data-nosnippet>172</a>                negative_cur_elem <span class="kw-2">*</span>= <span class="kw-2">&amp;</span>group_gen;
+<a href=#173 id=173 data-nosnippet>173</a>            }
+<a href=#174 id=174 data-nosnippet>174</a>            ark_ff::fields::batch_inversion(lagrange_coefficients_inverse.as_mut_slice());
+<a href=#175 id=175 data-nosnippet>175</a>            lagrange_coefficients_inverse
+<a href=#176 id=176 data-nosnippet>176</a>        }
+<a href=#177 id=177 data-nosnippet>177</a>    }
+<a href=#178 id=178 data-nosnippet>178</a>}
+<a href=#179 id=179 data-nosnippet>179</a>
+<a href=#180 id=180 data-nosnippet>180</a><span class="attr">#[cfg(test)]
+<a href=#181 id=181 data-nosnippet>181</a></span><span class="kw">mod </span>test {
+<a href=#182 id=182 data-nosnippet>182</a>    <span class="kw">use super</span>::<span class="kw-2">*</span>;
+<a href=#183 id=183 data-nosnippet>183</a>    <span class="kw">use </span>ark_bls12_381::Fr;
+<a href=#184 id=184 data-nosnippet>184</a>    <span class="kw">use </span>ark_std::{rand::Rng, One, UniformRand, Zero};
+<a href=#185 id=185 data-nosnippet>185</a>
+<a href=#186 id=186 data-nosnippet>186</a>    <span class="doccomment">/// Test that for points in the domain, coefficients are computed correctly
+<a href=#187 id=187 data-nosnippet>187</a>    </span><span class="attr">#[test]
+<a href=#188 id=188 data-nosnippet>188</a>    </span><span class="kw">fn </span>test_in_domain_lagrange_coeff() {
+<a href=#189 id=189 data-nosnippet>189</a>        <span class="kw">let </span><span class="kw-2">mut </span>rng = jf_utils::test_rng();
+<a href=#190 id=190 data-nosnippet>190</a>        <span class="kw">for </span>domain_log_size <span class="kw">in </span><span class="number">4</span>..<span class="number">9 </span>{
+<a href=#191 id=191 data-nosnippet>191</a>            <span class="kw">let </span>domain_size = <span class="number">1 </span>&lt;&lt; domain_log_size;
+<a href=#192 id=192 data-nosnippet>192</a>            <span class="kw">let </span>domain = Radix2EvaluationDomain::&lt;Fr&gt;::new(domain_size).unwrap();
+<a href=#193 id=193 data-nosnippet>193</a>            <span class="kw">let </span>coset_domain = domain.get_coset(Fr::GENERATOR).unwrap();
+<a href=#194 id=194 data-nosnippet>194</a>            <span class="kw">for </span>(i, (x, coset_x)) <span class="kw">in </span>domain.elements().zip(coset_domain.elements()).enumerate() {
+<a href=#195 id=195 data-nosnippet>195</a>                <span class="kw">if </span>i == <span class="number">0 </span>{
+<a href=#196 id=196 data-nosnippet>196</a>                    <span class="macro">assert_eq!</span>(domain.first_lagrange_coeff(x), Fr::one());
+<a href=#197 id=197 data-nosnippet>197</a>                    <span class="macro">assert_eq!</span>(domain.last_lagrange_coeff(x), Fr::zero());
+<a href=#198 id=198 data-nosnippet>198</a>                    <span class="macro">assert_eq!</span>(coset_domain.first_lagrange_coeff(coset_x), Fr::one());
+<a href=#199 id=199 data-nosnippet>199</a>                    <span class="macro">assert_eq!</span>(coset_domain.last_lagrange_coeff(coset_x), Fr::zero());
+<a href=#200 id=200 data-nosnippet>200</a>                }
+<a href=#201 id=201 data-nosnippet>201</a>                <span class="kw">if </span>i == domain.size() - <span class="number">1 </span>{
+<a href=#202 id=202 data-nosnippet>202</a>                    <span class="macro">assert_eq!</span>(domain.last_lagrange_coeff(x), Fr::one());
+<a href=#203 id=203 data-nosnippet>203</a>                    <span class="macro">assert_eq!</span>(domain.first_lagrange_coeff(x), Fr::zero());
+<a href=#204 id=204 data-nosnippet>204</a>                    <span class="macro">assert_eq!</span>(coset_domain.last_lagrange_coeff(coset_x), Fr::one());
+<a href=#205 id=205 data-nosnippet>205</a>                    <span class="macro">assert_eq!</span>(coset_domain.first_lagrange_coeff(coset_x), Fr::zero());
+<a href=#206 id=206 data-nosnippet>206</a>                }
+<a href=#207 id=207 data-nosnippet>207</a>
+<a href=#208 id=208 data-nosnippet>208</a>                <span class="kw">let </span>lagrange_coeffs = domain.evaluate_all_lagrange_coefficients(x);
+<a href=#209 id=209 data-nosnippet>209</a>                <span class="kw">let </span>coset_lagrange_coeffs =
+<a href=#210 id=210 data-nosnippet>210</a>                    coset_domain.evaluate_all_lagrange_coefficients(coset_x);
+<a href=#211 id=211 data-nosnippet>211</a>                <span class="kw">for _ in </span><span class="number">0</span>..<span class="number">10 </span>{
+<a href=#212 id=212 data-nosnippet>212</a>                    <span class="kw">let </span>start = rng.gen_range(<span class="number">0</span>..i + <span class="number">1</span>);
+<a href=#213 id=213 data-nosnippet>213</a>                    <span class="kw">let </span>end = rng.gen_range(start..domain_size + <span class="number">1</span>);
+<a href=#214 id=214 data-nosnippet>214</a>                    <span class="macro">assert_eq!</span>(
+<a href=#215 id=215 data-nosnippet>215</a>                        domain.lagrange_coeffs_for_range(start..end, x),
+<a href=#216 id=216 data-nosnippet>216</a>                        lagrange_coeffs[start..end]
+<a href=#217 id=217 data-nosnippet>217</a>                    );
+<a href=#218 id=218 data-nosnippet>218</a>                    <span class="macro">assert_eq!</span>(
+<a href=#219 id=219 data-nosnippet>219</a>                        coset_domain.lagrange_coeffs_for_range(start..end, coset_x),
+<a href=#220 id=220 data-nosnippet>220</a>                        coset_lagrange_coeffs[start..end]
+<a href=#221 id=221 data-nosnippet>221</a>                    );
+<a href=#222 id=222 data-nosnippet>222</a>                }
+<a href=#223 id=223 data-nosnippet>223</a>            }
+<a href=#224 id=224 data-nosnippet>224</a>        }
+<a href=#225 id=225 data-nosnippet>225</a>    }
+<a href=#226 id=226 data-nosnippet>226</a>
+<a href=#227 id=227 data-nosnippet>227</a>    <span class="attr">#[test]
+<a href=#228 id=228 data-nosnippet>228</a>    </span><span class="kw">fn </span>test_random_lagrange_coeff() {
+<a href=#229 id=229 data-nosnippet>229</a>        <span class="kw">let </span><span class="kw-2">mut </span>rng = jf_utils::test_rng();
+<a href=#230 id=230 data-nosnippet>230</a>        <span class="kw">for </span>domain_log_size <span class="kw">in </span><span class="number">4</span>..<span class="number">9 </span>{
+<a href=#231 id=231 data-nosnippet>231</a>            <span class="kw">let </span>domain_size = <span class="number">1 </span>&lt;&lt; domain_log_size;
+<a href=#232 id=232 data-nosnippet>232</a>            <span class="kw">let </span>domain = Radix2EvaluationDomain::&lt;Fr&gt;::new(domain_size).unwrap();
+<a href=#233 id=233 data-nosnippet>233</a>            <span class="kw">let </span>coset_domain = domain.get_coset(Fr::GENERATOR).unwrap();
+<a href=#234 id=234 data-nosnippet>234</a>
+<a href=#235 id=235 data-nosnippet>235</a>            <span class="kw">for _ in </span><span class="number">0</span>..<span class="number">10 </span>{
+<a href=#236 id=236 data-nosnippet>236</a>                <span class="kw">let </span>x = Fr::rand(<span class="kw-2">&amp;mut </span>rng);
+<a href=#237 id=237 data-nosnippet>237</a>                <span class="kw">let </span>lagrange_coeffs = domain.evaluate_all_lagrange_coefficients(x);
+<a href=#238 id=238 data-nosnippet>238</a>                <span class="kw">let </span>coset_lagrange_coeffs = coset_domain.evaluate_all_lagrange_coefficients(x);
+<a href=#239 id=239 data-nosnippet>239</a>
+<a href=#240 id=240 data-nosnippet>240</a>                <span class="macro">assert_eq!</span>(domain.first_lagrange_coeff(x), lagrange_coeffs[<span class="number">0</span>]);
+<a href=#241 id=241 data-nosnippet>241</a>                <span class="macro">assert_eq!</span>(
+<a href=#242 id=242 data-nosnippet>242</a>                    domain.last_lagrange_coeff(x),
+<a href=#243 id=243 data-nosnippet>243</a>                    lagrange_coeffs[domain_size - <span class="number">1</span>]
+<a href=#244 id=244 data-nosnippet>244</a>                );
+<a href=#245 id=245 data-nosnippet>245</a>                <span class="macro">assert_eq!</span>(
+<a href=#246 id=246 data-nosnippet>246</a>                    coset_domain.first_lagrange_coeff(x),
+<a href=#247 id=247 data-nosnippet>247</a>                    coset_lagrange_coeffs[<span class="number">0</span>]
+<a href=#248 id=248 data-nosnippet>248</a>                );
+<a href=#249 id=249 data-nosnippet>249</a>                <span class="macro">assert_eq!</span>(
+<a href=#250 id=250 data-nosnippet>250</a>                    coset_domain.last_lagrange_coeff(x),
+<a href=#251 id=251 data-nosnippet>251</a>                    coset_lagrange_coeffs[domain_size - <span class="number">1</span>]
+<a href=#252 id=252 data-nosnippet>252</a>                );
+<a href=#253 id=253 data-nosnippet>253</a>
+<a href=#254 id=254 data-nosnippet>254</a>                <span class="kw">for _ in </span><span class="number">0</span>..<span class="number">10 </span>{
+<a href=#255 id=255 data-nosnippet>255</a>                    <span class="kw">let </span>start = rng.gen_range(<span class="number">0</span>..domain_size);
+<a href=#256 id=256 data-nosnippet>256</a>                    <span class="kw">let </span>end = rng.gen_range(start..domain_size + <span class="number">1</span>);
+<a href=#257 id=257 data-nosnippet>257</a>                    <span class="macro">assert_eq!</span>(
+<a href=#258 id=258 data-nosnippet>258</a>                        domain.lagrange_coeffs_for_range(start..end, x),
+<a href=#259 id=259 data-nosnippet>259</a>                        lagrange_coeffs[start..end]
+<a href=#260 id=260 data-nosnippet>260</a>                    );
+<a href=#261 id=261 data-nosnippet>261</a>                    <span class="macro">assert_eq!</span>(
+<a href=#262 id=262 data-nosnippet>262</a>                        coset_domain.lagrange_coeffs_for_range(start..end, x),
+<a href=#263 id=263 data-nosnippet>263</a>                        coset_lagrange_coeffs[start..end]
+<a href=#264 id=264 data-nosnippet>264</a>                    );
+<a href=#265 id=265 data-nosnippet>265</a>                }
+<a href=#266 id=266 data-nosnippet>266</a>            }
+<a href=#267 id=267 data-nosnippet>267</a>        }
+<a href=#268 id=268 data-nosnippet>268</a>    }
+<a href=#269 id=269 data-nosnippet>269</a>}
 </code></pre></div></section></main></body></html>
