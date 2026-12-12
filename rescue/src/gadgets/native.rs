@@ -468,7 +468,7 @@ where
         self.check_var_bound(input_var)?;
         let input_val = self.witness(input_var)?;
 
-        let output_val = input_val.pow(F::A_INV);
+        let output_val = input_val.pow_a_inv();
         let output_var = self.create_variable(output_val)?;
         if F::A == 5 {
             let wire_vars = &[output_var, 0, 0, 0, input_var];
