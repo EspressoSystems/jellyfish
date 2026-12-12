@@ -1667,6 +1667,7 @@ dependencies = [
  "ark-ed-on-bn254",
  "ark-ff 0.5.0",
  "ark-std 0.5.0",
+ "criterion 0.5.1",
  "displaydoc",
  "itertools 0.12.1",
  "jf-commitment 0.2.0 (git+https://github.com/EspressoSystems/jellyfish?tag=jf-commitment-v0.2.0)",

@@ -51,3 +51,8 @@ zeroize = { workspace = true }
 
 [dev-dependencies]
 ark-ed-on-bls12-381-bandersnatch = { workspace = true }
+criterion = "0.5.1"
+
+[[bench]]
+name = "rescue"
+harness = false

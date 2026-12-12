@@ -4,8 +4,10 @@
 // You should have received a copy of the MIT License
 // along with the Jellyfish library. If not, see <https://mit-license.org/>.
 
+use super::square_n_mul;
 use crate::{RescueParameter, ROUNDS, STATE_SIZE};
 use ark_ed_on_bn254::Fq;
+use ark_ff::Field;
 
 // the constants in this file are generated with
 // https://github.com/EspressoSystems/Marvellous/blob/fcd4c41672f485ac2f62526bc87a16789d4d0459/rescue254.sage
@@ -25,6 +27,62 @@ impl RescueParameter for Fq {
         0x93736af8679aad17,
         0x26b6a528b427b354,
     ];
+
+    // x^(1/5) via a fixed addition chain: 251 squarings + 44 multiplications,
+    // vs. 254 S + 136 M for the generic square-and-multiply `pow(Self::A_INV)`.
+    // Chain from https://github.com/verifyhash/zk-sbox-addition-chains
+    // (doi:10.5281/zenodo.25074435).
+    fn pow_a_inv(&self) -> Self {
+        let x = *self;
+        let t1 = x.square();
+        let t2 = t1 * x;
+        let t3 = square_n_mul(t2, 4, &t2);
+        let t4 = t3.square();
+        let t5 = t4 * x;
+        let t6 = t4 * t5;
+        let t7 = t1 * t6;
+        let t8 = t7.square();
+        let t9 = t6 * t8;
+        let t10 = x * t8;
+        let t11 = t9 * t7;
+        let t12 = t3 * t11;
+        let a1 = square_n_mul(t9, 10, &t10);
+        let a2 = square_n_mul(a1, 6, &t9);
+        let a3 = square_n_mul(a2, 4, &t9);
+        let a4 = square_n_mul(a3, 6, &t12);
+        let a5 = square_n_mul(a4, 10, &x);
+        let a6 = square_n_mul(a5, 4, &t9);
+        let a7 = square_n_mul(a6, 11, &t7);
+        let a8 = square_n_mul(a7, 2, &t12);
+        let a9 = square_n_mul(a8, 12, &t9);
+        let a10 = square_n_mul(a9, 5, &t5);
+        let a11 = square_n_mul(a10, 5, &t7);
+        let a12 = square_n_mul(a11, 6, &t10);
+        let a13 = square_n_mul(a12, 12, &t7);
+        let a14 = square_n_mul(a13, 10, &t7);
+        let a15 = square_n_mul(a14, 5, &t6);
+        let a16 = square_n_mul(a15, 4, &x);
+        let a17 = square_n_mul(a16, 9, &t7);
+        let a18 = square_n_mul(a17, 5, &t12);
+        let a19 = square_n_mul(a18, 6, &t2);
+        let a20 = square_n_mul(a19, 3, &t6);
+        let a21 = square_n_mul(a20, 8, &t6);
+        let a22 = square_n_mul(a21, 6, &t5);
+        let a23 = square_n_mul(a22, 12, &t9);
+        let a24 = square_n_mul(a23, 4, &t9);
+        let a25 = square_n_mul(a24, 6, &t12);
+        let a26 = square_n_mul(a25, 15, &t12);
+        let a27 = square_n_mul(a26, 7, &t12);
+        let a28 = square_n_mul(a27, 2, &t3);
+        let a29 = square_n_mul(a28, 5, &t10);
+        let a30 = square_n_mul(a29, 11, &t12);
+        let a31 = square_n_mul(a30, 2, &t10);
+        let a32 = square_n_mul(a31, 9, &t3);
+        let a33 = square_n_mul(a32, 4, &t2);
+        let a34 = square_n_mul(a33, 8, &t3);
+        let a35 = square_n_mul(a34, 10, &t6);
+        a35
+    }
 
     // The following constants are from the output of
     // rescue254.MDS

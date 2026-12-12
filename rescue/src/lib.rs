@@ -110,6 +110,13 @@ pub trait RescueParameter: PrimeField + Absorb {
     const KEY_INJECTION_LE: [[&'static [u8]; 4]; 2 * ROUNDS];
     /// Permutation keys.
     const PERMUTATION_ROUND_KEYS: [[&'static [u8]; 4]; 25];
+
+    /// Compute `self^(1/A)`, i.e. `self.pow(Self::A_INV)`.
+    ///
+    /// Fields may override this with a faster fixed addition chain.
+    fn pow_a_inv(&self) -> Self {
+        self.pow(Self::A_INV)
+    }
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Copy, Default)]
@@ -198,6 +205,12 @@ impl<F: RescueParameter> RescueVector<F> {
         let mut aux = matrix.mul_vec(&self_aux);
         aux.add_assign(vector);
         *self = aux;
+    }
+
+    fn pow_a_inv(&mut self) {
+        self.vec.iter_mut().for_each(|elem| {
+            *elem = elem.pow_a_inv();
+        });
     }
 }
 
@@ -344,7 +357,7 @@ impl<F: RescueParameter> PRP<F> {
         let mut perm_state = input.add(&round_keys[0]);
         round_keys[1..].iter().enumerate().for_each(|(round, key)| {
             if (round % 2).is_zero() {
-                perm_state.pow(F::A_INV);
+                perm_state.pow_a_inv();
             } else {
                 perm_state.pow(&[F::A]);
             }
@@ -359,8 +372,11 @@ impl<F: RescueParameter> PRP<F> {
         let mut aux = key.add(&self.init_vec);
         let mut round_keys = vec![aux];
         (0..2 * ROUNDS).for_each(|i| {
-            let exp = if (i % 2).is_zero() { F::A_INV } else { &[F::A] };
-            aux.pow(exp);
+            if (i % 2).is_zero() {
+                aux.pow_a_inv();
+            } else {
+                aux.pow(&[F::A]);
+            }
             aux.linear(&self.mds, &self.key_injection[i]);
             round_keys.push(aux);
         });
@@ -943,5 +959,40 @@ mod test_permutation {
         ];
         let real_output = RescueCRHF::sponge_no_padding(&input, 3).unwrap();
         assert_eq!(real_output, expected);
+    }
+}
+
+#[cfg(test)]
+mod test_pow_a_inv {
+    use crate::RescueParameter;
+    use ark_bls12_377::Fq as Fq377;
+    use ark_bn254::Fq as Fq254;
+    use ark_ed_on_bls12_377::Fq as Fr377;
+    use ark_ed_on_bls12_381::Fq as Fr381;
+    use ark_ed_on_bn254::Fq as Fr254;
+    use ark_ff::Field;
+    use ark_std::{test_rng, UniformRand};
+
+    #[test]
+    fn test_pow_a_inv() {
+        test_pow_a_inv_helper::<Fr254>();
+        test_pow_a_inv_helper::<Fr381>();
+        test_pow_a_inv_helper::<Fr377>();
+        test_pow_a_inv_helper::<Fq377>();
+        // `A_INV` is a placeholder for this field, so only check consistency
+        // with the generic `pow`.
+        let x = Fq254::rand(&mut test_rng());
+        assert_eq!(x.pow_a_inv(), x.pow(Fq254::A_INV));
+    }
+
+    fn test_pow_a_inv_helper<F: RescueParameter>() {
+        let mut rng = test_rng();
+        let edge = [F::zero(), F::one(), -F::one(), F::from(2u64), -F::from(2u64)];
+        let random = (0..1000).map(|_| F::rand(&mut rng));
+        for x in edge.into_iter().chain(random) {
+            let y = x.pow_a_inv();
+            assert_eq!(y, x.pow(F::A_INV));
+            assert_eq!(y.pow([F::A]), x);
+        }
     }
 }
